@@ -1,7 +1,35 @@
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
+
+
 const bcrypt = require('bcryptjs');
+const multer = require('multer');
+
+const almacenamientoImagenes = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.join(__dirname, '../../uploads/productos'));
+  },
+  filename: (req, file, cb) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+    const nombreArchivo = `producto-${Date.now()}-${Math.round(Math.random() * 1E9)}${extension}`;
+    cb(null, nombreArchivo);
+  }
+});
+
+const subirImagen = multer({
+  storage: almacenamientoImagenes,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
+
+    if (tiposPermitidos.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Solo se permiten imágenes JPG, PNG o WEBP'));
+    }
+  }
+});
 
 const { obtenerEstado } = require('../controllers/adminController');
 const productoRepository = require('../repositories/productoRepository');
@@ -22,7 +50,7 @@ router.get('/productos', (req, res) => {
 });
 
 // Registrar producto
-router.post('/productos', (req, res) => {
+router.post('/productos', subirImagen.single('imagen'), (req, res) => {
   try {
     const { nombre, precio, stock, categoria } = req.body;
 
@@ -35,12 +63,13 @@ router.post('/productos', (req, res) => {
       });
     }
 
-    const producto = productoRepository.crear({
-      nombre,
-      precio: Number(precio),
-      stock: Number(stock),
-      categoria
-    });
+   const producto = productoRepository.crear({
+  nombre,
+  precio: Number(precio),
+  stock: Number(stock),
+  categoria,
+  imagen: req.file ? `/uploads/productos/${req.file.filename}` : null
+});
 
     res.status(201).json(producto);
   } catch (error) {
@@ -49,7 +78,7 @@ router.post('/productos', (req, res) => {
 });
 
 // Actualizar producto
-router.put('/productos/:id', (req, res) => {
+router.put('/productos/:id', subirImagen.single('imagen'), (req, res) => {
   try {
     const { nombre, precio, stock, categoria } = req.body;
 
@@ -62,12 +91,18 @@ router.put('/productos/:id', (req, res) => {
       });
     }
 
-    const producto = productoRepository.actualizar(req.params.id, {
-      nombre,
-      precio: Number(precio),
-      stock: Number(stock),
-      categoria
-    });
+  const datosActualizados = {
+  nombre,
+  precio: Number(precio),
+  stock: Number(stock),
+  categoria
+};
+
+if (req.file) {
+  datosActualizados.imagen = `/uploads/productos/${req.file.filename}`;
+}
+
+const producto = productoRepository.actualizar(req.params.id, datosActualizados);
 
     if (!producto) {
       return res.status(404).json({

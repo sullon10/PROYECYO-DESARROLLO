@@ -1,10 +1,11 @@
 class Producto {
-  constructor({ id, nombre, precio, stock, categoria }) {
+  constructor({ id, nombre, precio, stock, categoria, imagen = null }) {
     this.id = id;
     this.nombre = nombre;
     this.precio = precio;
     this.stock = stock;
     this.categoria = categoria;
+    this.imagen = imagen;
   }
 
   tieneStockSuficiente(cantidad) {

@@ -2,6 +2,7 @@
 require('dotenv').config();
 
 const express = require('express');
+const path = require('path');
 const cors = require('cors');
 
 // Rutas y seguridad del módulo Administrador
@@ -19,8 +20,9 @@ const app = express();
 // Middlewares generales
 app.use(cors());
 app.use(express.json());
-app.use('/api/pedidos', pedidosRoutes);   
 
+app.use('/api/pedidos', pedidosRoutes);
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // Autenticación con JWT
 app.use('/api/auth', authRoutes);
 
