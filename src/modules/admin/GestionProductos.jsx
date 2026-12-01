@@ -8,6 +8,7 @@ import {
 } from '../../services/api';
 
 const SERVIDOR_URL = 'http://localhost:3001';
+const LIMITE_STOCK_BAJO = 5;
 
 const obtenerUrlImagen = (imagen) => {
   if (!imagen) return '';
@@ -174,6 +175,47 @@ export default function GestionProductos() {
     setError('');
   };
 
+  // Clasificación automática del inventario
+  const obtenerEstadoStock = (stock) => {
+    const cantidad = Number(stock) || 0;
+
+    if (cantidad <= 0) {
+      return {
+        texto: 'Agotado',
+        clase: 'bg-danger',
+        fila: 'table-danger'
+      };
+    }
+
+    if (cantidad <= LIMITE_STOCK_BAJO) {
+      return {
+        texto: 'Stock bajo',
+        clase: 'bg-warning text-dark',
+        fila: 'table-warning'
+      };
+    }
+
+    return {
+      texto: 'Disponible',
+      clase: 'bg-success',
+        fila: ''
+    };
+  };
+
+  // Resumen de inventario
+  const productosAgotados = productos.filter(
+    p => Number(p.stock) <= 0
+  );
+
+  const productosBajoStock = productos.filter(
+    p => Number(p.stock) > 0 &&
+         Number(p.stock) <= LIMITE_STOCK_BAJO
+  );
+
+  const categorias = [
+    ...new Set(productos.map(p => p.categoria))
+  ];
+
   if (cargando) {
     return (
       <div className="spinner-border" role="status">
@@ -182,12 +224,9 @@ export default function GestionProductos() {
     );
   }
 
-  const categorias = [
-    ...new Set(productos.map(p => p.categoria))
-  ];
-
   return (
     <div>
+      {/* Encabezado */}
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h3>Gestión de Productos</h3>
 
@@ -206,6 +245,113 @@ export default function GestionProductos() {
         </div>
       )}
 
+      {/* Resumen de inventario */}
+      <div className="row mb-4">
+        <div className="col-md-4 mb-3">
+          <div className="card shadow-sm border-primary h-100">
+            <div className="card-body">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h6 className="text-muted">Total de productos</h6>
+                  <h2 className="text-primary mb-0">
+                    {productos.length}
+                  </h2>
+                </div>
+                <i className="bi bi-box-seam fs-1 text-primary"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-md-4 mb-3">
+          <div className="card shadow-sm border-warning h-100">
+            <div className="card-body">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h6 className="text-muted">Stock bajo</h6>
+                  <h2 className="text-warning mb-0">
+                    {productosBajoStock.length}
+                  </h2>
+                </div>
+                <i className="bi bi-exclamation-triangle fs-1 text-warning"></i>
+              </div>
+              <small className="text-muted">
+                Entre 1 y {LIMITE_STOCK_BAJO} unidades
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-md-4 mb-3">
+          <div className="card shadow-sm border-danger h-100">
+            <div className="card-body">
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  <h6 className="text-muted">Productos agotados</h6>
+                  <h2 className="text-danger mb-0">
+                    {productosAgotados.length}
+                  </h2>
+                </div>
+                <i className="bi bi-x-circle fs-1 text-danger"></i>
+              </div>
+              <small className="text-muted">
+                Productos sin unidades disponibles
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Alertas de inventario */}
+      {productosAgotados.length > 0 && (
+        <div className="alert alert-danger mb-3">
+          <h5>
+            <i className="bi bi-exclamation-octagon-fill me-2"></i>
+            ¡Atención! Productos agotados
+          </h5>
+          <p className="mb-2">
+            Los siguientes productos necesitan reposición:
+          </p>
+          <ul className="mb-0">
+            {productosAgotados.map(producto => (
+              <li key={producto.id}>
+                <strong>{producto.nombre}</strong> - Sin stock
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {productosBajoStock.length > 0 && (
+        <div className="alert alert-warning mb-4">
+          <h5>
+            <i className="bi bi-exclamation-triangle-fill me-2"></i>
+            Alerta de stock bajo
+          </h5>
+          <p className="mb-2">
+            Estos productos tienen pocas unidades:
+          </p>
+          <ul className="mb-0">
+            {productosBajoStock.map(producto => (
+              <li key={producto.id}>
+                <strong>{producto.nombre}</strong> - Quedan{' '}
+                {producto.stock} unidades
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {productos.length > 0 &&
+        productosAgotados.length === 0 &&
+        productosBajoStock.length === 0 && (
+          <div className="alert alert-success mb-4">
+            <i className="bi bi-check-circle-fill me-2"></i>
+            Todos los productos tienen un nivel de stock adecuado.
+          </div>
+        )}
+
+      {/* Formulario de productos */}
       {showForm && (
         <div className="card mb-4">
           <div className="card-body">
@@ -217,7 +363,6 @@ export default function GestionProductos() {
               <div className="row">
                 <div className="col-md-6 mb-3">
                   <label className="form-label">Nombre</label>
-
                   <input
                     type="text"
                     className="form-control"
@@ -234,7 +379,6 @@ export default function GestionProductos() {
 
                 <div className="col-md-3 mb-3">
                   <label className="form-label">Precio</label>
-
                   <input
                     type="number"
                     step="0.01"
@@ -253,7 +397,6 @@ export default function GestionProductos() {
 
                 <div className="col-md-3 mb-3">
                   <label className="form-label">Stock</label>
-
                   <input
                     type="number"
                     min="0"
@@ -327,10 +470,7 @@ export default function GestionProductos() {
 
                 {vistaPrevia && (
                   <div className="mt-3">
-                    <p className="fw-semibold">
-                      Vista previa:
-                    </p>
-
+                    <p className="fw-semibold">Vista previa:</p>
                     <img
                       src={vistaPrevia}
                       alt="Vista previa del producto"
@@ -363,84 +503,100 @@ export default function GestionProductos() {
         </div>
       )}
 
+      {/* Tabla de productos */}
       {productos.length === 0 ? (
         <div className="alert alert-info">
           <i className="bi bi-info-circle me-2"></i>
-          No hay productos registrados
+          No hay productos registrados.
         </div>
       ) : (
-        <div className="table-responsive">
-          <table className="table table-hover">
-            <thead className="table-light">
-              <tr>
-                <th>Imagen</th>
-                <th>Nombre</th>
-                <th>Categoría</th>
-                <th>Precio</th>
-                <th>Stock</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
+        <div className="card shadow-sm">
+          <div className="card-body">
+            <h5 className="card-title mb-3">
+              Inventario de productos
+            </h5>
 
-            <tbody>
-              {productos.map(producto => (
-                <tr key={producto.id}>
-                  <td>
-                    {producto.imagen ? (
-                      <img
-                        src={obtenerUrlImagen(producto.imagen)}
-                        alt={producto.nombre}
-                        style={{
-                          width: '65px',
-                          height: '55px',
-                          objectFit: 'cover',
-                          borderRadius: '6px'
-                        }}
-                      />
-                    ) : (
-                      <span className="text-muted">
-                        Sin imagen
-                      </span>
-                    )}
-                  </td>
+            <div className="table-responsive">
+              <table className="table table-hover align-middle">
+                <thead className="table-light">
+                  <tr>
+                    <th>Imagen</th>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th>Stock</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
 
-                  <td>{producto.nombre}</td>
-                  <td>{producto.categoria}</td>
-                  <td>
-                    ${Number(producto.precio).toFixed(2)}
-                  </td>
+                <tbody>
+                  {productos.map(producto => {
+                    const estado = obtenerEstadoStock(producto.stock);
 
-                  <td>
-                    <span
-                      className={`badge ${
-                        producto.stock > 0
-                          ? 'bg-success'
-                          : 'bg-danger'
-                      }`}
-                    >
-                      {producto.stock}
-                    </span>
-                  </td>
+                    return (
+                      <tr
+                        key={producto.id}
+                        className={estado.fila}
+                      >
+                        <td>
+                          {producto.imagen ? (
+                            <img
+                              src={obtenerUrlImagen(producto.imagen)}
+                              alt={producto.nombre}
+                              style={{
+                                width: '65px',
+                                height: '55px',
+                                objectFit: 'cover',
+                                borderRadius: '6px'
+                              }}
+                            />
+                          ) : (
+                            <span className="text-muted">
+                              Sin imagen
+                            </span>
+                          )}
+                        </td>
 
-                  <td>
-                    <button
-                      className="btn btn-sm btn-warning me-2"
-                      onClick={() => manejarEditar(producto)}
-                    >
-                      <i className="bi bi-pencil"></i> Editar
-                    </button>
+                        <td>{producto.nombre}</td>
+                        <td>{producto.categoria}</td>
 
-                    <button
-                      className="btn btn-sm btn-danger"
-                      onClick={() => manejarEliminar(producto.id)}
-                    >
-                      <i className="bi bi-trash"></i> Eliminar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                        <td>
+                          ${Number(producto.precio).toFixed(2)}
+                        </td>
+
+                        <td>
+                          <strong>{producto.stock}</strong>
+                        </td>
+
+                        <td>
+                          <span className={`badge ${estado.clase}`}>
+                            {estado.texto}
+                          </span>
+                        </td>
+
+                        <td>
+                          <button
+                            className="btn btn-sm btn-warning me-2"
+                            onClick={() => manejarEditar(producto)}
+                          >
+                            <i className="bi bi-pencil"></i> Editar
+                          </button>
+
+                          <button
+                            className="btn btn-sm btn-danger"
+                            onClick={() => manejarEliminar(producto.id)}
+                          >
+                            <i className="bi bi-trash"></i> Eliminar
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
     </div>
