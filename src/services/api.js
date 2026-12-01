@@ -19,13 +19,20 @@ export const obtenerHeadersAdmin = () => {
 
 // Solicitudes protegidas del Administrador
 const solicitarAdmin = async (ruta, opciones = {}) => {
+  const headers = {
+    ...obtenerHeadersAdmin(),
+    ...opciones.headers
+  };
+
+  if (opciones.body instanceof FormData) {
+    delete headers['Content-Type'];
+  }
+
   const respuesta = await fetch(`${API_ADMIN}${ruta}`, {
     ...opciones,
-    headers: {
-      ...obtenerHeadersAdmin(),
-      ...opciones.headers
-    }
+    headers
   });
+
 
   if (!respuesta.ok) {
     if (respuesta.status === 401) {
@@ -70,17 +77,20 @@ export const obtenerProductosAdmin = async () => {
 export const crearProducto = async (producto) => {
   return solicitarAdmin('/productos', {
     method: 'POST',
-    body: JSON.stringify(producto)
+    body: producto instanceof FormData
+      ? producto
+      : JSON.stringify(producto)
   });
 };
 
 export const actualizarProducto = async (id, producto) => {
   return solicitarAdmin(`/productos/${id}`, {
     method: 'PUT',
-    body: JSON.stringify(producto)
+    body: producto instanceof FormData
+      ? producto
+      : JSON.stringify(producto)
   });
 };
-
 export const eliminarProducto = async (id) => {
   return solicitarAdmin(`/productos/${id}`, {
     method: 'DELETE'

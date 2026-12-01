@@ -29,7 +29,7 @@ const obtenerPorId = (id) => {
 };
 
 // CREAR producto
-const crear = ({ nombre, precio, stock, categoria }) => {
+const crear = ({ nombre, precio, stock, categoria, imagen }) => {
   const productos = leerProductos();
 
   const nuevoId =
@@ -37,13 +37,14 @@ const crear = ({ nombre, precio, stock, categoria }) => {
       ? Math.max(...productos.map((producto) => producto.id)) + 1
       : 1;
 
-  const nuevoProducto = new Producto({
-    id: nuevoId,
-    nombre,
-    precio,
-    stock,
-    categoria
-  });
+const nuevoProducto = new Producto({
+  id: nuevoId,
+  nombre,
+  precio,
+  stock,
+  categoria,
+  imagen
+});
 
   productos.push(nuevoProducto);
   guardarProductos(productos);
