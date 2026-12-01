@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { obtenerHistorialVentas } from '../../services/api';
+import { exportarReporteVentas } from './exportarReporteVentas';
 
 const SIN_PEDIDOS = []; // referencia estable por si el padre no envía pedidos
 const MS_DIA = 86400000;
@@ -164,6 +165,8 @@ export default function ReporteVentas({
   const [ventas, setVentas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  const [exportando, setExportando] = useState(false);
+  const [errorExportacion, setErrorExportacion] = useState('');
 
   const [seccion, setSeccion] = useState('ventas');
   const [tipo, setTipo] = useState('todo');
@@ -192,6 +195,26 @@ export default function ReporteVentas({
   const actualizar = () => {
     cargar();
     onRecargarPedidos?.();
+  };
+
+  const exportarVentas = async () => {
+    try {
+      setExportando(true);
+      setErrorExportacion('');
+      await exportarReporteVentas({
+        ventas: ventasFiltradas,
+        periodo: rango.etiqueta,
+        total: kpis.total,
+        unidades: kpis.unidades,
+        ticket: kpis.ticket,
+        porProducto,
+        codigoPorPedidoId
+      });
+    } catch (err) {
+      setErrorExportacion(err.message || 'No se pudo generar el archivo Excel.');
+    } finally {
+      setExportando(false);
+    }
   };
 
   const cambiarTipo = (nuevo) => {
@@ -354,6 +377,21 @@ export default function ReporteVentas({
                 <i className="bi bi-arrow-clockwise me-1"></i>
                 {cargando ? 'Actualizando...' : 'Actualizar'}
               </button>
+              {seccion === 'ventas' && (
+                <button
+                  className="btn btn-success btn-sm"
+                  onClick={exportarVentas}
+                  disabled={cargando || exportando || ventasFiltradas.length === 0 || rangoInvalido}
+                  title={
+                    ventasFiltradas.length === 0
+                      ? 'No hay ventas para exportar'
+                      : 'Exportar las ventas del período seleccionado'
+                  }
+                >
+                  <i className="bi bi-file-earmark-excel me-1"></i>
+                  {exportando ? 'Generando Excel...' : 'Exportar Excel'}
+                </button>
+              )}
             </div>
           </div>
 
@@ -425,6 +463,12 @@ export default function ReporteVentas({
           )}
         </div>
       </div>
+
+      {errorExportacion && (
+        <div className="alert alert-danger" role="alert">
+          {errorExportacion}
+        </div>
+      )}
 
       {/* =================== VENTAS =================== */}
       {seccion === 'ventas' && (
