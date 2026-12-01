@@ -1512,6 +1512,50 @@
   padding: 22px;
 }
 
+.orders-section-heading {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.orders-section-heading h2 {
+  margin: 5px 0 3px;
+  color: #332923;
+  font-size: 1.35rem;
+}
+
+.orders-section-heading p {
+  margin: 0;
+  color: #87766a;
+  font-size: 0.88rem;
+}
+
+.orders-refresh-button {
+  min-height: 40px;
+  border: 1px solid #d5b798;
+  border-radius: 6px;
+  background: #fffdfb;
+  color: #70452f;
+  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.orders-refresh-button:hover:not(:disabled) {
+  background: #f7ead8;
+}
+
+.orders-refresh-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .orders-list {
   display: grid;
   gap: 14px;
@@ -1545,6 +1589,9 @@
 .order-status {
   border-radius: 20px;
   padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -1559,10 +1606,56 @@
   color: #237047;
 }
 
-.order-status.cancelado,
+.order-status.cancelado {
+  background: #eee8e2;
+  color: #66564a;
+}
+
 .order-status.vencido {
   background: #f7e0e0;
   color: #954444;
+}
+
+.order-status-detail {
+  margin-top: 14px;
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.order-status-detail.pendiente {
+  border-left-color: #d39232;
+  background: #fff7e8;
+  color: #825416;
+}
+
+.order-status-detail.entregado {
+  border-left-color: #43835b;
+  background: #eaf5ed;
+  color: #28643d;
+}
+
+.order-status-detail.cancelado {
+  border-left-color: #8a796c;
+  background: #f2efec;
+  color: #65564c;
+}
+
+.order-status-detail.vencido {
+  border-left-color: #b34d4d;
+  background: #fff0ef;
+  color: #8f3838;
+}
+
+.order-status-detail i {
+  margin-top: 1px;
+  flex: 0 0 auto;
 }
 
 .order-items {
@@ -2438,6 +2531,15 @@
   .order-actions {
     align-items: stretch;
     flex-direction: column;
+    width: 100%;
+  }
+
+  .orders-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .orders-refresh-button {
     width: 100%;
   }
 }

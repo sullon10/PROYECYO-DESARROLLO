@@ -132,9 +132,44 @@
       }
     ],
     "total": 19.5,
-    "estado": "pendiente",
+    "estado": "vencido",
     "fechaCreacion": "2026-11-24T21:20:02.125Z",
     "fechaVencimiento": "2026-11-24T22:20:02.125Z",
+    "fechaEntrega": null,
+    "ventaId": null,
+    "reactivaciones": 0
+  },
+  {
+    "id": 5,
+    "codigo": "PED-8394",
+    "clienteId": 5,
+    "items": [
+      {
+        "productoId": 1,
+        "nombre": "Café americano",
+        "cantidad": 1,
+        "precioUnitario": 5.5,
+        "subtotal": 5.5
+      },
+      {
+        "productoId": 2,
+        "nombre": "Sandwich mixto",
+        "cantidad": 1,
+        "precioUnitario": 8,
+        "subtotal": 8
+      },
+      {
+        "productoId": 3,
+        "nombre": "Jugo de naranja",
+        "cantidad": 1,
+        "precioUnitario": 6,
+        "subtotal": 6
+      }
+    ],
+    "total": 19.5,
+    "estado": "pendiente",
+    "fechaCreacion": "2026-12-01T21:35:37.858Z",
+    "fechaVencimiento": "2026-12-01T22:35:37.858Z",
     "fechaEntrega": null,
     "ventaId": null,
     "reactivaciones": 0

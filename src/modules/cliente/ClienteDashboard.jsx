@@ -35,6 +35,7 @@ export default function ClienteDashboard() {
   const [filtro, setFiltro] = useState('Todas');
   const [vista, setVista] = useState('catalogo');
   const [cargando, setCargando] = useState(true);
+  const [actualizandoPedidos, setActualizandoPedidos] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
@@ -87,6 +88,20 @@ export default function ClienteDashboard() {
   useEffect(() => {
     cargarDatos();
   }, [cargarDatos]);
+
+  async function actualizarHistorial() {
+    setActualizandoPedidos(true);
+    setError('');
+    try {
+      const historial = await obtenerPedidosCliente(usuario.id);
+      setPedidos(historial);
+      setMensaje('Historial actualizado.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setActualizandoPedidos(false);
+    }
+  }
 
   function agregarAlCarrito(producto) {
     if (producto.stock <= 0) return;
@@ -353,6 +368,22 @@ export default function ClienteDashboard() {
 
         {vista === 'pedidos' && (
           <section className="client-section orders-section">
+            <div className="orders-section-heading">
+              <div>
+                <span className="client-section-label">SEGUIMIENTO</span>
+                <h2>Estado de tus pedidos</h2>
+                <p>Actualiza para consultar los últimos cambios del vendedor.</p>
+              </div>
+              <button
+                type="button"
+                className="orders-refresh-button"
+                onClick={actualizarHistorial}
+                disabled={actualizandoPedidos}
+              >
+                <i className={`bi ${actualizandoPedidos ? 'bi-arrow-repeat' : 'bi-arrow-clockwise'}`} aria-hidden="true"></i>
+                {actualizandoPedidos ? 'Actualizando...' : 'Actualizar pedidos'}
+              </button>
+            </div>
             {pedidos.length === 0 ? (
               <div className="client-empty orders-empty">
                 <i className="bi bi-receipt" aria-hidden="true"></i>
@@ -370,7 +401,34 @@ export default function ClienteDashboard() {
                         <h2>{pedido.codigo}</h2>
                         <small>{fecha(pedido.fechaCreacion)}</small>
                       </div>
-                      <span className={`order-status ${pedido.estado}`}>{ESTADOS[pedido.estado] || pedido.estado}</span>
+                      <span className={`order-status ${pedido.estado}`}>
+                        <i
+                          className={`bi ${pedido.estado === 'pendiente' ? 'bi-hourglass-split' : pedido.estado === 'entregado' ? 'bi-check-circle' : pedido.estado === 'cancelado' ? 'bi-x-circle' : 'bi-clock-history'}`}
+                          aria-hidden="true"
+                        ></i>
+                        {ESTADOS[pedido.estado] || pedido.estado}
+                      </span>
+                    </div>
+                    <div className={`order-status-detail ${pedido.estado}`} role="status">
+                      {pedido.estado === 'pendiente' && (
+                        <>
+                          <i className="bi bi-hourglass-split" aria-hidden="true"></i>
+                          {Number.isFinite(pedido.minutosRestantes)
+                            ? pedido.minutosRestantes > 0
+                              ? `Quedan ${pedido.minutosRestantes} min para recoger tu pedido.`
+                              : 'El plazo de recojo terminó. Actualiza el estado del pedido.'
+                            : 'Tu pedido está esperando atención del vendedor.'}
+                        </>
+                      )}
+                      {pedido.estado === 'entregado' && (
+                        <><i className="bi bi-check-circle" aria-hidden="true"></i>Pedido entregado. ¡Gracias por tu compra!</>
+                      )}
+                      {pedido.estado === 'cancelado' && (
+                        <><i className="bi bi-x-circle" aria-hidden="true"></i>Este pedido fue cancelado.</>
+                      )}
+                      {pedido.estado === 'vencido' && (
+                        <><i className="bi bi-clock-history" aria-hidden="true"></i>El plazo de recojo venció. Consulta con el vendedor si necesitas reactivarlo.</>
+                      )}
                     </div>
                     <div className="order-items">
                       {pedido.items.map((item) => (

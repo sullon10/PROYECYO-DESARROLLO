@@ -20,7 +20,7 @@ const app = express();
 // Middlewares generales
 app.use(cors());
 app.use(express.json());
-app.use('/api/pedidos', pedidosRoutes);   
+app.use('/api/pedidos', pedidosRoutes);
 
 // Autenticación con JWT
 app.use('/api/auth', authRoutes);

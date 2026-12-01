@@ -1,7 +1,6 @@
 
 const API_URL = 'http://localhost:3001/api';
 const API_ADMIN = `${API_URL}/admin`;
-
 // ====================================
 // AUTENTICACIÓN DEL ADMINISTRADOR
 // ====================================
@@ -95,10 +94,10 @@ export const obtenerVendedores = async () => {
   return solicitarAdmin('/vendedores');
 };
 
-export const crearVendedor = async (email, nombre, contraseña) => {
+export const crearVendedor = async (email, nombre) => {
   return solicitarAdmin('/vendedores', {
     method: 'POST',
-    body: JSON.stringify({ email, nombre, contraseña })
+    body: JSON.stringify({ email, nombre })
   });
 };
 
@@ -127,70 +126,138 @@ export const obtenerReporteAdmin = async () => {
 // CLIENTE Y VENDEDOR: PRODUCTOS
 // ====================================
 
-async function request(ruta, opciones = {}) {
-  const token =
-    sessionStorage.getItem('token') ||
-    sessionStorage.getItem('adminToken') ||
-    localStorage.getItem('token');
-  const headers = { ...(token ? { Authorization: `Bearer ${token}` } : {}) };
-  if (opciones.body) headers['Content-Type'] = 'application/json';
+export async function obtenerProductos() {
+  const respuesta = await fetch(`${API_URL}/productos`);
 
-  let res;
-  try {
-    res = await fetch(`${API_URL}${ruta}`, { ...opciones, headers });
-  } catch {
-    throw new Error('No se pudo conectar con el servidor. Verifica que el backend esté corriendo.');
+  if (!respuesta.ok) {
+    throw new Error('Error al obtener productos');
   }
 
-  let data = null;
-  try {
-    data = await res.json();
-  } catch {
-    // respuesta sin cuerpo JSON
-  }
-
-  if (!res.ok) {
-    throw new Error(data?.error || `Error del servidor (${res.status})`);
-  }
-  return data;
+  return respuesta.json();
 }
+
+// ====================================
+// VENDEDOR: REGISTRAR VENTAS
+// ====================================
+
+
+export async function registrarVenta({ vendedorId, items }) {
+  const respuesta = await fetch(`${API_URL}/ventas`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      vendedorId,
+      items
+    })
+  });
+
+  let datos;
+
+  try {
+    datos = await respuesta.json();
+  } catch {
+    throw new Error('El servidor devolvió una respuesta inválida');
+  }
+
+  if (!respuesta.ok) {
+    throw new Error(
+      datos.error ||
+      datos.mensaje ||
+      'Error al registrar la venta'
+    );
+  }
+
+  return datos;
+}
+
+ 
+// ====================================
+// ADMINISTRADOR: HISTORIAL DE PEDIDOS
+// ====================================
+
+export const obtenerHistorialPedidos = async () => {
+  const respuesta = await fetch(`${API_URL}/ventas`, {
+    headers: obtenerHeadersAdmin()
+  });
+
+  if (!respuesta.ok) {
+    throw new Error('Error al obtener el historial de pedidos');
+  }
+
+  return respuesta.json();
+};
 
 // ====================================
 // VENDEDOR: HISTORIAL DE VENTAS
 // ====================================
 
-export const obtenerProductos = () => request('/productos');
+export async function obtenerHistorialVentas() {
+  const respuesta = await fetch(`${API_URL}/ventas`);
 
-export const registrarVenta = ({ vendedorId, items }) =>
-  request('/ventas', { method: 'POST', body: JSON.stringify({ vendedorId, items }) });
+  if (!respuesta.ok) {
+    throw new Error('Error al obtener el historial de ventas');
+  }
 
-export const obtenerHistorialVentas = () => request('/ventas');
-
-export const obtenerReporteVentas = () => request('/ventas/reporte');
+  return respuesta.json();
+}
 
 // ====================================
-// PEDIDOS: el cliente los genera, el vendedor los atiende
+// VENDEDOR: REPORTE DE VENTAS
 // ====================================
 
-export const crearPedido = ({ clienteId, items }) =>
-  request('/pedidos', { method: 'POST', body: JSON.stringify({ clienteId, items }) });
+export async function obtenerReporteVentas() {
+  const respuesta = await fetch(`${API_URL}/ventas/reporte`);
 
-export const obtenerPedidos = () => request('/pedidos');
+  if (!respuesta.ok) {
+    throw new Error('Error al obtener el reporte de ventas');
+  }
+
+  return respuesta.json();
+}
+
+// ====================================
+// PEDIDOS: CLIENTE Y VENDEDOR
+// ====================================
+
+async function solicitarPedido(ruta, opciones = {}) {
+  const token =
+    sessionStorage.getItem('token') ||
+    sessionStorage.getItem('adminToken') ||
+    localStorage.getItem('token');
+  const respuesta = await fetch(`${API_URL}${ruta}`, {
+    ...opciones,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...opciones.headers
+    }
+  });
+  const datos = await respuesta.json().catch(() => null);
+  if (!respuesta.ok) {
+    throw new Error(datos?.error || datos?.mensaje || `Error del servidor (${respuesta.status})`);
+  }
+  return datos;
+}
+
+export const obtenerPedidos = () => solicitarPedido('/pedidos');
 
 export const obtenerPedido = (codigo) =>
-  request(`/pedidos/${encodeURIComponent(codigo)}`);
-
-export const obtenerPedidosCliente = (clienteId) =>
-  request(`/pedidos/cliente/${clienteId}`);
+  solicitarPedido(`/pedidos/${encodeURIComponent(codigo)}`);
 
 export const entregarPedido = (codigo, vendedorId) =>
-  request(`/pedidos/${encodeURIComponent(codigo)}/entregar`, {
+  solicitarPedido(`/pedidos/${encodeURIComponent(codigo)}/entregar`, {
     method: 'PATCH',
-    body: JSON.stringify({ vendedorId }),
+    body: JSON.stringify({ vendedorId })
   });
 
 export const cancelarPedido = (codigo) =>
-  request(`/pedidos/${encodeURIComponent(codigo)}/cancelar`, { method: 'PATCH' });
+  solicitarPedido(`/pedidos/${encodeURIComponent(codigo)}/cancelar`, {
+    method: 'PATCH'
+  });
 
 export const reactivarPedido = (codigo) =>
-  request(`/pedidos/${encodeURIComponent(codigo)}/reactivar`, { method: 'PATCH' });
+  solicitarPedido(`/pedidos/${encodeURIComponent(codigo)}/reactivar`, {
+    method: 'PATCH'
+  });
