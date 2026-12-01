@@ -126,51 +126,48 @@ export const obtenerReporteAdmin = async () => {
 // CLIENTE Y VENDEDOR: PRODUCTOS
 // ====================================
 
-export async function obtenerProductos() {
-  const respuesta = await fetch(`${API_URL}/productos`);
+async function request(ruta, opciones = {}) {
+  const token =
+    sessionStorage.getItem('token') ||
+    sessionStorage.getItem('adminToken') ||
+    localStorage.getItem('token');
+  const headers = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(opciones.body ? { 'Content-Type': 'application/json' } : {}),
+    ...opciones.headers
+  };
 
-  if (!respuesta.ok) {
-    throw new Error('Error al obtener productos');
+  let respuesta;
+  try {
+    respuesta = await fetch(`${API_URL}${ruta}`, { ...opciones, headers });
+  } catch {
+    throw new Error('No se pudo conectar con el servidor. Verifica que el backend esté corriendo.');
   }
 
-  return respuesta.json();
+  const datos = await respuesta.json().catch(() => null);
+  if (!respuesta.ok) {
+    if (respuesta.status === 401) {
+      window.dispatchEvent(new Event('auth:expired'));
+    }
+    throw new Error(
+      datos?.mensaje || datos?.error || `Error del servidor (${respuesta.status})`
+    );
+  }
+  return datos;
 }
+
+export const obtenerProductos = () => request('/productos');
 
 // ====================================
 // VENDEDOR: REGISTRAR VENTAS
 // ====================================
 
 
-export async function registrarVenta({ vendedorId, items }) {
-  const respuesta = await fetch(`${API_URL}/ventas`, {
+export const registrarVenta = ({ items }) =>
+  request('/ventas', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      vendedorId,
-      items
-    })
+    body: JSON.stringify({ items })
   });
-
-  let datos;
-
-  try {
-    datos = await respuesta.json();
-  } catch {
-    throw new Error('El servidor devolvió una respuesta inválida');
-  }
-
-  if (!respuesta.ok) {
-    throw new Error(
-      datos.error ||
-      datos.mensaje ||
-      'Error al registrar la venta'
-    );
-  }
-
-  return datos;
-}
 
  
 // ====================================
@@ -194,70 +191,44 @@ export const obtenerHistorialPedidos = async () => {
 // ====================================
 
 export async function obtenerHistorialVentas() {
-  const respuesta = await fetch(`${API_URL}/ventas`);
-
-  if (!respuesta.ok) {
-    throw new Error('Error al obtener el historial de ventas');
-  }
-
-  return respuesta.json();
+  return request('/ventas');
 }
 
 // ====================================
 // VENDEDOR: REPORTE DE VENTAS
 // ====================================
 
-export async function obtenerReporteVentas() {
-  const respuesta = await fetch(`${API_URL}/ventas/reporte`);
-
-  if (!respuesta.ok) {
-    throw new Error('Error al obtener el reporte de ventas');
-  }
-
-  return respuesta.json();
-}
+export const obtenerReporteVentas = () => request('/ventas/reporte');
 
 // ====================================
 // PEDIDOS: CLIENTE Y VENDEDOR
 // ====================================
 
-async function solicitarPedido(ruta, opciones = {}) {
-  const token =
-    sessionStorage.getItem('token') ||
-    sessionStorage.getItem('adminToken') ||
-    localStorage.getItem('token');
-  const respuesta = await fetch(`${API_URL}${ruta}`, {
-    ...opciones,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...opciones.headers
-    }
+export const crearPedido = ({ clienteId, items }) =>
+  request('/pedidos', {
+    method: 'POST',
+    body: JSON.stringify({ clienteId, items })
   });
-  const datos = await respuesta.json().catch(() => null);
-  if (!respuesta.ok) {
-    throw new Error(datos?.error || datos?.mensaje || `Error del servidor (${respuesta.status})`);
-  }
-  return datos;
-}
 
-export const obtenerPedidos = () => solicitarPedido('/pedidos');
+export const obtenerPedidos = () => request('/pedidos');
 
 export const obtenerPedido = (codigo) =>
-  solicitarPedido(`/pedidos/${encodeURIComponent(codigo)}`);
+  request(`/pedidos/${encodeURIComponent(codigo)}`);
 
-export const entregarPedido = (codigo, vendedorId) =>
-  solicitarPedido(`/pedidos/${encodeURIComponent(codigo)}/entregar`, {
-    method: 'PATCH',
-    body: JSON.stringify({ vendedorId })
+export const obtenerPedidosCliente = (clienteId) =>
+  request(`/pedidos/cliente/${encodeURIComponent(clienteId)}`);
+
+export const entregarPedido = (codigo) =>
+  request(`/pedidos/${encodeURIComponent(codigo)}/entregar`, {
+    method: 'PATCH'
   });
 
 export const cancelarPedido = (codigo) =>
-  solicitarPedido(`/pedidos/${encodeURIComponent(codigo)}/cancelar`, {
+  request(`/pedidos/${encodeURIComponent(codigo)}/cancelar`, {
     method: 'PATCH'
   });
 
 export const reactivarPedido = (codigo) =>
-  solicitarPedido(`/pedidos/${encodeURIComponent(codigo)}/reactivar`, {
+  request(`/pedidos/${encodeURIComponent(codigo)}/reactivar`, {
     method: 'PATCH'
   });
