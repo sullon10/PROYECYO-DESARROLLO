@@ -1,7 +1,6 @@
 
 const API_URL = 'http://localhost:3001/api';
 const API_ADMIN = `${API_URL}/admin`;
-
 // ====================================
 // AUTENTICACIÓN DEL ADMINISTRADOR
 // ====================================
@@ -95,10 +94,10 @@ export const obtenerVendedores = async () => {
   return solicitarAdmin('/vendedores');
 };
 
-export const crearVendedor = async (email, nombre, contraseña) => {
+export const crearVendedor = async (email, nombre) => {
   return solicitarAdmin('/vendedores', {
     method: 'POST',
-    body: JSON.stringify({ email, nombre, contraseña })
+    body: JSON.stringify({ email, nombre })
   });
 };
 
@@ -132,55 +131,84 @@ async function request(ruta, opciones = {}) {
     sessionStorage.getItem('token') ||
     sessionStorage.getItem('adminToken') ||
     localStorage.getItem('token');
-  const headers = { ...(token ? { Authorization: `Bearer ${token}` } : {}) };
-  if (opciones.body) headers['Content-Type'] = 'application/json';
+  const headers = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(opciones.body ? { 'Content-Type': 'application/json' } : {}),
+    ...opciones.headers
+  };
 
-  let res;
+  let respuesta;
   try {
-    res = await fetch(`${API_URL}${ruta}`, { ...opciones, headers });
+    respuesta = await fetch(`${API_URL}${ruta}`, { ...opciones, headers });
   } catch {
     throw new Error('No se pudo conectar con el servidor. Verifica que el backend esté corriendo.');
   }
 
-  let data = null;
-  try {
-    data = await res.json();
-  } catch {
-    // respuesta sin cuerpo JSON
-  }
-
-  if (!res.ok) {
-    if (res.status === 401) {
+  const datos = await respuesta.json().catch(() => null);
+  if (!respuesta.ok) {
+    if (respuesta.status === 401) {
       window.dispatchEvent(new Event('auth:expired'));
     }
     throw new Error(
-      data?.mensaje ||
-      data?.error ||
-      `Error del servidor (${res.status})`
+      datos?.mensaje || datos?.error || `Error del servidor (${respuesta.status})`
     );
   }
-  return data;
+  return datos;
 }
+
+export const obtenerProductos = () => request('/productos');
+
+// ====================================
+// VENDEDOR: REGISTRAR VENTAS
+// ====================================
+
+
+export const registrarVenta = ({ items }) =>
+  request('/ventas', {
+    method: 'POST',
+    body: JSON.stringify({ items })
+  });
+
+ 
+// ====================================
+// ADMINISTRADOR: HISTORIAL DE PEDIDOS
+// ====================================
+
+export const obtenerHistorialPedidos = async () => {
+  const respuesta = await fetch(`${API_URL}/ventas`, {
+    headers: obtenerHeadersAdmin()
+  });
+
+  if (!respuesta.ok) {
+    throw new Error('Error al obtener el historial de pedidos');
+  }
+
+  return respuesta.json();
+};
 
 // ====================================
 // VENDEDOR: HISTORIAL DE VENTAS
 // ====================================
 
-export const obtenerProductos = () => request('/productos');
+export async function obtenerHistorialVentas() {
+  return request('/ventas');
+}
 
-export const registrarVenta = ({ items }) =>
-  request('/ventas', { method: 'POST', body: JSON.stringify({ items }) });
-
-export const obtenerHistorialVentas = () => request('/ventas');
+// ====================================
+// VENDEDOR: REPORTE DE VENTAS
+// ====================================
 
 export const obtenerReporteVentas = () => request('/ventas/reporte');
 
 // ====================================
-// PEDIDOS: el cliente los genera, el vendedor los atiende
+// PEDIDOS: CLIENTE Y VENDEDOR
 // ====================================
 
 export const crearPedido = ({ clienteId, items }) =>
-  request('/pedidos', { method: 'POST', body: JSON.stringify({ clienteId, items }) });
+  request('/pedidos', {
+    method: 'POST',
+    body: JSON.stringify({ clienteId, items })
+  });
 
 export const obtenerPedidos = () => request('/pedidos');
 
@@ -188,15 +216,19 @@ export const obtenerPedido = (codigo) =>
   request(`/pedidos/${encodeURIComponent(codigo)}`);
 
 export const obtenerPedidosCliente = (clienteId) =>
-  request(`/pedidos/cliente/${clienteId}`);
+  request(`/pedidos/cliente/${encodeURIComponent(clienteId)}`);
 
 export const entregarPedido = (codigo) =>
   request(`/pedidos/${encodeURIComponent(codigo)}/entregar`, {
-    method: 'PATCH',
+    method: 'PATCH'
   });
 
 export const cancelarPedido = (codigo) =>
-  request(`/pedidos/${encodeURIComponent(codigo)}/cancelar`, { method: 'PATCH' });
+  request(`/pedidos/${encodeURIComponent(codigo)}/cancelar`, {
+    method: 'PATCH'
+  });
 
 export const reactivarPedido = (codigo) =>
-  request(`/pedidos/${encodeURIComponent(codigo)}/reactivar`, { method: 'PATCH' });
+  request(`/pedidos/${encodeURIComponent(codigo)}/reactivar`, {
+    method: 'PATCH'
+  });
